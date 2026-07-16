@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Cupcake Number Bakery</title>
+<style>
+/* ============================================================
+   1. GAME SETTINGS  (visual tokens / palette / base setup)
+   ============================================================ */
+:root{
+  --pink:#FFD6E8;
+  --pink-deep:#FF8FB6;
+  --cream:#FFF8ED;
+  --cream-deep:#FCEBD0;
+  --yellow:#FFE7A0;
+  --yellow-deep:#FFCF5C;
+  --mint:#B9F0D6;
+  --mint-deep:#79DDAF;
+  --blue:#BFE4F7;
+  --blue-deep:#7EC3EA;
+  --lavender:#E1D1F9;
+  --lavender-deep:#C6A6F0;
+  --choc:#7A5240;
+  --choc-dark:#5A3A2C;
+  --white:#FFFFFF;
+  --ink:#5A3A2C;
+  --shadow: 0 8px 0 rgba(122,82,64,0.18);
+  --radius-lg: 32px;
+  --radius-md: 20px;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+html,body{
+  margin:0; padding:0; width:100%; height:100%;
+  font-family:'Baloo 2','Comic Sans MS','Trebuchet MS',sans-serif;
+  overflow:hidden; background:var(--cream);
+  touch-action:none;
+}
+#app{
+  position:fixed; inset:0; width:100%; height:100%;
+  background:
+    radial-gradient(ellipse at 20% 0%, rgba(255,255,255,0.9), transparent 55%),
+    radial-gradient(ellipse at 85% 10%, rgba(255,214,232,0.6), transparent 50%),
+    linear-gradient(180deg, var(--cream) 0%, var(--cream-deep) 100%);
+  overflow:hidden;
+}
+
+/* bakery backdrop decorations */
+.bg-shelf{
+  position:absolute; left:0; right:0; height:14%;
+  background:linear-gradient(180deg,#C99B72,#B07E52);
+  box-shadow:0 6px 0 rgba(0,0,0,0.08) inset;
+}
+.bg-shelf.top{ top:0; }
+.bg-counter{
+  position:absolute; left:0; right:0; bottom:0; height:16%;
+  background:linear-gradient(180deg,#FFB7CF,#FF8FB6);
+  border-top:6px solid #FFFFFF;
+}
+.sparkle{
+  position:absolute; width:14px; height:14px; opacity:0.8;
+  background:radial-gradient(circle, #FFFFFF 0%, transparent 70%);
+  border-radius:50%;
+  animation:twinkle 2.6s ease-in-out infinite;
+  pointer-events:none;
+}
+@keyframes twinkle{
+  0%,100%{ transform:scale(0.4); opacity:0.2; }
+  50%{ transform:scale(1); opacity:0.9; }
+}
+
+/* ---------- screens ---------- */
+.screen{
+  position:absolute; inset:0;
+  display:none; flex-direction:column; align-items:center; justify-content:center;
+  padding:2vh 3vw;
+  text-align:center;
+}
+.screen.active{ display:flex; }
+
+/* ---------- top control bar ---------- */
+#control-bar{
+  position:fixed; top:14px; right:16px; display:flex; gap:10px; z-index:500;
+}
+.icon-btn{
+  width:56px; height:56px; border-radius:50%;
+  border:none; background:var(--white);
+  box-shadow: var(--shadow);
+  font-size:26px; display:flex; align-items:center; justify-content:center;
+  cursor:pointer; color:var(--choc);
+  transition:transform .12s ease;
+}
+.icon-btn:active{ transform:translateY(4px); box-shadow:0 3px 0 rgba(122,82,64,0.18); }
+
+/* ---------- generic buttons ---------- */
+.big-btn{
+  font-family:inherit; font-weight:800; font-size:clamp(20px,3vw,30px);
+  color:var(--choc-dark);
+  background:linear-gradient(180deg,#FFFFFF,#FFF3DC);
+  border:none; border-radius:999px;
+  padding:18px 46px;
+  box-shadow: var(--shadow);
+  cursor:pointer;
+  letter-spacing:0.5px;
+  transition:transform .12s ease, box-shadow .12s ease;
+}
+.big-btn:active{ transform:translateY(6px); box-shadow:0 2px 0 rgba(122,82,64,0.18); }
+.big-btn.primary{ background:linear-gradient(180deg,#FFE1EC,#FF9EC2); color:var(--choc-dark); }
+.big-btn.mint{ background:linear-gradient(180deg,#D9FBEA,#8AE7BB); }
+.big-btn.blue{ background:linear-gradient(180deg,#E3F5FF,#93D2F2); }
+
+/* ---------- start screen ---------- */
+#start-screen h1{
+  font-size:clamp(32px,5.4vw,58px);
+  color:var(--choc-dark);
+  margin:0 0 4px 0;
+  text-shadow:0 3px 0 rgba(255,255,255,0.8);
+}
+#start-screen .subtitle{
+  font-size:clamp(16px,2.2vw,24px);
+  color:var(--choc); font-weight:700; margin:0 0 18px 0;
+}
+.hero-row{ display:flex; align-items:center; justify-content:center; gap:26px; margin-bottom:22px; }
+.baker{
+  width:clamp(110px,14vw,170px);
+}
+.big-cupcake{
+  width:clamp(140px,18vw,220px);
+  animation:bob 2.4s ease-in-out infinite;
+}
+@keyframes bob{
+  0%,100%{ transform:translateY(0) rotate(-2deg); }
+  50%{ transform:translateY(-14px) rotate(2deg); }
+}
+.start-buttons{ display:flex; gap:18px; margin-top:8px; }
+
+/* ---------- round header ---------- */
+.round-title{
+  font-size:clamp(24px,3.6vw,38px);
+  color:var(--choc-dark); font-weight:800; margin:0 0 4px 0;
+}
+.round-instruction{
+  font-size:clamp(15px,2vw,22px);
+  color:var(--choc); font-weight:700; margin:0 0 18px 0;
+  display:flex; align-items:center; gap:10px; justify-content:center;
+}
+.speak-btn{
+  width:38px; height:38px; border-radius:50%; border:none;
+  background:var(--yellow-deep); color:var(--choc-dark);
+  font-size:16px; cursor:pointer; box-shadow:0 3px 0 rgba(122,82,64,0.25);
+  display:flex; align-items:center; justify-content:center;
+}
+.speak-btn:active{ transform:translateY(3px); box-shadow:none; }
+
+/* ---------- Round 1: number line ---------- */
+#round1-screen .slots-row{
+  display:flex; gap:clamp(8px,2vw,22px); justify-content:center; margin-bottom:6vh;
+  flex-wrap:nowrap;
+}
+.slot{
+  position:relative;
+  width:clamp(64px,10vw,120px); height:clamp(64px,10vw,120px);
+  display:flex; align-items:center; justify-content:center;
+}
+.slot-stand{
+  width:76%; height:76%;
+  border-radius:50%;
+  border:4px dashed var(--pink-deep);
+  background:rgba(255,255,255,0.55);
+  display:flex; align-items:center; justify-content:center;
+  transition:background .15s ease, border-color .15s ease, transform .15s ease;
+}
+.slot-stand .stand-dot{
+  width:14px; height:14px; border-radius:50%;
+  background:var(--pink-deep); opacity:0.55;
+}
+.slot.drop-hover .slot-stand{
+  background:rgba(255,214,232,0.85);
+  transform:scale(1.08);
+  border-color:var(--choc-dark);
+}
+.slot.filled .slot-stand{ display:none; }
+
+#round1-screen .tray-row{
+  display:flex; gap:clamp(10px,2.4vw,26px); justify-content:center;
+  flex-wrap:wrap; max-width:96vw;
+  min-height:clamp(90px,14vw,150px);
+}
+
+/* ---------- cupcake widget ---------- */
+.cupcake{
+  position:relative;
+  width:clamp(64px,10vw,120px); height:clamp(78px,12.4vw,148px);
+  cursor:grab; touch-action:none;
+  transition:transform .12s ease, filter .12s ease;
+}
+.cupcake.selected{ transform:translateY(-8px) scale(1.06); filter:drop-shadow(0 6px 6px rgba(0,0,0,0.18)); }
+.cupcake.dragging{ position:fixed; z-index:900; pointer-events:none; }
+.cupcake.locked{ cursor:default; }
+.cupcake .wrap{
+  position:absolute; left:8%; right:8%; bottom:0; height:46%;
+  clip-path:polygon(14% 0%, 86% 0%, 100% 100%, 0% 100%);
+  background-image:repeating-linear-gradient(90deg, var(--w1) 0 12%, var(--w2) 12% 24%);
+  border-radius:0 0 10px 10px;
+}
+.cupcake .frost{
+  position:absolute; left:2%; right:2%; bottom:38%; height:56%;
+  background:var(--f1);
+  border-radius:50% 50% 45% 45% / 65% 65% 35% 35%;
+  box-shadow: inset 0 -8px 0 rgba(0,0,0,0.06);
+}
+.cupcake .frost::after{
+  content:''; position:absolute; left:18%; right:18%; top:-22%; height:60%;
+  background:var(--f1);
+  border-radius:50%;
+}
+.cupcake .cherry{
+  position:absolute; top:-6%; left:50%; transform:translateX(-50%);
+  width:16%; padding-top:16%; border-radius:50%;
+  background:var(--pink-deep);
+  box-shadow:0 2px 0 rgba(0,0,0,0.1);
+}
+.cupcake .num{
+  position:absolute; left:0; right:0; bottom:44%;
+  text-align:center; font-weight:900; font-size:clamp(22px,3.6vw,42px);
+  color:var(--choc-dark);
+  text-shadow:0 2px 0 rgba(255,255,255,0.6);
+  z-index:3;
+}
+.cupcake.n1{ --w1:#FFE1EC; --w2:#FFC9DE; --f1:#FF9EC2; }
+.cupcake.n2{ --w1:#FFF3D2; --w2:#FFE6A8; --f1:#FFCF5C; }
+.cupcake.n3{ --w1:#E1FBEF; --w2:#C6F5DD; --f1:#79DDAF; }
+.cupcake.n4{ --w1:#E4F5FE; --w2:#C9E9FA; --f1:#7EC3EA; }
+.cupcake.n5{ --w1:#F1E7FD; --w2:#E0CBF7; --f1:#C6A6F0; }
+
+.pop-sparkle{
+  position:absolute; inset:-14px; pointer-events:none;
+}
+.pop-sparkle span{
+  position:absolute; width:8px; height:8px; border-radius:50%;
+  background:#FFF3B0; opacity:0;
+}
+
+/* wiggle animation for wrong answers */
+@keyframes wiggle{
+  0%,100%{ transform:translateX(0) rotate(0); }
+  20%{ transform:translateX(-8px) rotate(-6deg); }
+  40%{ transform:translateX(8px) rotate(6deg); }
+  60%{ transform:translateX(-6px) rotate(-4deg); }
+  80%{ transform:translateX(6px) rotate(4deg); }
+}
+.wiggle{ animation:wiggle .45s ease; }
+
+/* ---------- feedback banner ---------- */
+.feedback{
+  position:fixed; left:50%; top:14%; transform:translate(-50%,-14px);
+  padding:14px 30px; border-radius:999px;
+  font-weight:800; font-size:clamp(18px,2.6vw,28px);
+  background:var(--white); color:var(--choc-dark);
+  box-shadow:var(--shadow);
+  opacity:0; pointer-events:none; z-index:600;
+  transition:opacity .2s ease, transform .2s ease;
+}
+.feedback.show{ opacity:1; transform:translate(-50%,0); }
+.feedback.good{ background:var(--mint); }
+.feedback.retry{ background:var(--yellow); }
+
+/* ---------- round complete overlay ---------- */
+.complete-panel{
+  position:absolute; inset:0; display:none;
+  align-items:center; justify-content:center; flex-direction:column;
+  background:rgba(255,248,237,0.92); z-index:400;
+}
+.complete-panel.show{ display:flex; }
+.complete-panel h2{ font-size:clamp(26px,4vw,44px); color:var(--choc-dark); margin-bottom:20px; text-align:center; }
+
+/* ---------- Round 2 & 3 sequence / number line ---------- */
+.mini-line{ display:flex; gap:clamp(6px,1.6vw,18px); justify-content:center; margin-bottom:4vh; }
+.mini-slot{
+  width:clamp(52px,7.6vw,88px); height:clamp(52px,7.6vw,88px);
+  border-radius:18px;
+  display:flex; align-items:center; justify-content:center;
+  font-weight:900; font-size:clamp(22px,3.4vw,36px);
+  color:var(--choc-dark);
+  background:var(--white);
+  box-shadow: var(--shadow);
+}
+.mini-slot.blank{ background:repeating-linear-gradient(135deg, var(--pink) 0 8px, var(--white) 8px 16px); color:transparent; }
+.mini-slot.missing-target{ animation:pulseSlot 1.4s ease-in-out infinite; border:4px solid var(--pink-deep); }
+.mini-slot.highlight{ background:var(--yellow); border:4px solid var(--yellow-deep); }
+@keyframes pulseSlot{
+  0%,100%{ box-shadow:var(--shadow); }
+  50%{ box-shadow:0 8px 0 rgba(122,82,64,0.18), 0 0 0 8px rgba(255,143,182,0.35); }
+}
+
+.choices-row{ display:flex; gap:clamp(16px,3vw,40px); justify-content:center; }
+
+.progress-row{ display:flex; gap:10px; justify-content:center; margin-top:5vh; }
+.progress-dot{
+  width:clamp(22px,3vw,34px); height:clamp(22px,3vw,34px);
+  border-radius:50%; background:var(--white); box-shadow:0 3px 0 rgba(122,82,64,0.15);
+  display:flex; align-items:center; justify-content:center; font-size:14px;
+}
+.progress-dot.done{ background:var(--mint-deep); }
+
+/* ---------- Round 3 question card ---------- */
+.question-card{
+  font-size:clamp(22px,3.6vw,36px); font-weight:800; color:var(--choc-dark);
+  background:var(--white); border-radius:24px; padding:14px 30px; margin-bottom:3vh;
+  box-shadow:var(--shadow);
+}
+.question-card .target{ color:var(--pink-deep); }
+
+/* ---------- confetti ---------- */
+#confetti-layer{ position:fixed; inset:0; pointer-events:none; z-index:950; overflow:hidden; }
+.confetti-piece{
+  position:absolute; top:-5%; width:12px; height:18px; opacity:0.95;
+  animation-name:fall; animation-timing-function:linear; animation-iteration-count:1;
+}
+@keyframes fall{
+  0%{ transform:translateY(0) rotate(0deg); }
+  100%{ transform:translateY(115vh) rotate(600deg); }
+}
+
+/* ---------- reward screen ---------- */
+#reward-screen h1{ font-size:clamp(32px,5vw,54px); color:var(--choc-dark); margin-bottom:0; }
+#reward-screen p.sub{ font-size:clamp(16px,2.2vw,24px); font-weight:700; color:var(--choc); margin-top:6px; }
+.badge{ width:clamp(180px,24vw,300px); margin:22px 0; animation:badgeFloat 2.6s ease-in-out infinite; }
+@keyframes badgeFloat{
+  0%,100%{ transform:translateY(0) scale(1); }
+  50%{ transform:translateY(-10px) scale(1.03); }
+}
+
+/* ---------- teacher panel ---------- */
+#teacher-btn{ position:fixed; bottom:14px; left:14px; z-index:500; opacity:0.55; }
+#teacher-btn:hover{ opacity:1; }
+#teacher-panel{
+  position:fixed; inset:0; z-index:800; display:none;
+  align-items:center; justify-content:center;
+  background:rgba(90,58,44,0.55);
+}
+#teacher-panel.show{ display:flex; }
+.panel-card{
+  background:var(--white); border-radius:26px; padding:30px 36px; width:min(520px,90vw);
+  max-height:86vh; overflow:auto;
+  box-shadow:0 14px 0 rgba(122,82,64,0.2);
+}
+.panel-card h2{ margin-top:0; color:var(--choc-dark); }
+.panel-group{ margin-bottom:18px; text-align:left; }
+.panel-group label.group-label{ display:block; font-weight:800; color:var(--choc-dark); margin-bottom:8px; }
+.panel-options{ display:flex; gap:8px; flex-wrap:wrap; }
+.panel-opt{
+  padding:10px 16px; border-radius:14px; border:2px solid var(--pink);
+  background:var(--cream); cursor:pointer; font-weight:700; color:var(--choc-dark);
+}
+.panel-opt.active{ background:var(--pink-deep); color:#fff; border-color:var(--pink-deep); }
+.panel-actions{ display:flex; justify-content:flex-end; gap:10px; margin-top:10px; }
+
+/* utility */
+.hidden{ display:none !important; }
+
+@media (max-width:640px){
+  .hero-row{ gap:12px; }
+  .icon-btn{ width:44px; height:44px; font-size:20px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- background decoration (shared, drawn once, sits behind screens) -->
+  <div class="bg-shelf top"></div>
+  <div class="bg-counter"></div>
+  <div id="sparkles"></div>
+
+  <!-- =========== top control bar =========== -->
+  <div id="control-bar">
+    <button class="icon-btn" id="sound-btn" title="Sound on/off">🔊</button>
+    <button class="icon-btn" id="fullscreen-btn" title="Fullscreen">⛶</button>
+  </div>
+  <button class="icon-btn" id="teacher-btn" title="Teacher settings">🎓</button>
+
+  <!-- =========== 4. START SCREEN =========== -->
+  <div id="start-screen" class="screen active">
+    <h1>🧁 Cupcake Number Bakery 🧁</h1>
+    <p class="subtitle">Put the Numbers in Order!</p>
+    <div class="hero-row">
+      <svg class="baker" viewBox="0 0 120 160" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="60" cy="150" rx="34" ry="8" fill="#00000014"/>
+        <rect x="34" y="86" width="52" height="58" rx="18" fill="#FF9EC2"/>
+        <rect x="30" y="130" width="60" height="20" rx="10" fill="#FFFFFF"/>
+        <circle cx="60" cy="56" r="30" fill="#FFD9B8"/>
+        <path d="M30 50 a30 22 0 0 1 60 0 v-6 a30 14 0 0 0 -60 0 z" fill="#FFFFFF"/>
+        <ellipse cx="60" cy="30" rx="26" ry="10" fill="#FFFFFF"/>
+        <circle cx="49" cy="58" r="4" fill="#5A3A2C"/>
+        <circle cx="71" cy="58" r="4" fill="#5A3A2C"/>
+        <path d="M48 70 q12 10 24 0" stroke="#5A3A2C" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <circle cx="46" cy="66" r="6" fill="#FFB6C6" opacity="0.7"/>
+        <circle cx="74" cy="66" r="6" fill="#FFB6C6" opacity="0.7"/>
+      </svg>
+      <svg class="big-cupcake" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="40,110 160,110 140,210 60,210" fill="#FFC9DE"/>
+        <polygon points="40,110 160,110 140,210 60,210" fill="url(#stripes)" opacity="0.5"/>
+        <defs>
+          <pattern id="stripes" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(10)">
+            <rect width="10" height="20" fill="#FF9EC2"/>
+          </pattern>
+        </defs>
+        <ellipse cx="100" cy="105" rx="70" ry="46" fill="#FF9EC2"/>
+        <ellipse cx="100" cy="60" rx="46" ry="34" fill="#FF9EC2"/>
+        <ellipse cx="100" cy="26" rx="26" ry="20" fill="#FF9EC2"/>
+        <circle cx="100" cy="14" r="12" fill="#FFCF5C"/>
+      </svg>
+    </div>
+    <div class="start-buttons">
+      <button class="big-btn primary" id="start-btn">▶ START</button>
+    </div>
+  </div>
+
+  <!-- =========== 5. ROUND 1 =========== -->
+  <div id="round1-screen" class="screen">
+    <h2 class="round-title">Put the cupcakes in order!</h2>
+    <p class="round-instruction">
+      <button class="speak-btn" data-speak="Put the numbers in order from one to five.">🔈</button>
+      Put the numbers in order from 1 to 5.
+    </p>
+    <div class="slots-row" id="r1-slots"></div>
+    <div class="tray-row" id="r1-tray"></div>
+
+    <div class="complete-panel" id="r1-complete">
+      <h2>🎉 Great job! The cupcakes are in order! 🎉</h2>
+      <button class="big-btn mint" id="r1-next-btn">NEXT ROUND ▶</button>
+    </div>
+  </div>
+
+  <!-- =========== 6. ROUND 2 =========== -->
+  <div id="round2-screen" class="screen">
+    <h2 class="round-title">Which number is missing?</h2>
+    <p class="round-instruction">
+      <button class="speak-btn" data-speak="Which number is missing?">🔈</button>
+      Find the missing cupcake!
+    </p>
+    <div class="mini-line" id="r2-line"></div>
+    <div class="choices-row" id="r2-choices"></div>
+    <div class="progress-row" id="r2-progress"></div>
+
+    <div class="complete-panel" id="r2-complete">
+      <h2>🌟 Wonderful! You found the missing numbers! 🌟</h2>
+      <button class="big-btn mint" id="r2-next-btn">NEXT ROUND ▶</button>
+    </div>
+  </div>
+
+  <!-- =========== 7. ROUND 3 =========== -->
+  <div id="round3-screen" class="screen">
+    <h2 class="round-title">Number Detective! 🔍</h2>
+    <div class="question-card" id="r3-question">
+      <button class="speak-btn" data-speak="" id="r3-speak" style="vertical-align:middle;margin-right:10px;">🔈</button>
+      <span id="r3-question-text">What number comes after 3?</span>
+    </div>
+    <div class="mini-line" id="r3-line"></div>
+    <div class="choices-row" id="r3-choices"></div>
+    <div class="progress-row" id="r3-progress"></div>
+
+    <div class="complete-panel" id="r3-complete">
+      <h2>🕵️ Case closed! Great detective work! 🕵️</h2>
+      <button class="big-btn mint" id="r3-next-btn">SEE YOUR BADGE ▶</button>
+    </div>
+  </div>
+
+  <!-- =========== 8. REWARD SCREEN =========== -->
+  <div id="reward-screen" class="screen">
+    <h1>🎉 AMAZING! 🎉</h1>
+    <p class="sub">You completed the Cupcake Number Bakery!</p>
+    <svg class="badge" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="goldGrad" cx="50%" cy="40%" r="65%">
+          <stop offset="0%" stop-color="#FFF3C4"/>
+          <stop offset="60%" stop-color="#FFD35C"/>
+          <stop offset="100%" stop-color="#E8A800"/>
+        </radialGradient>
+      </defs>
+      <circle cx="120" cy="120" r="112" fill="url(#goldGrad)" stroke="#C9860A" stroke-width="6"/>
+      <circle cx="120" cy="120" r="92" fill="#FFF8ED" stroke="#FFE7A0" stroke-width="6"/>
+      <g font-family="inherit" font-weight="900" font-size="15" fill="#FF9EC2">
+        <text x="120" y="42" text-anchor="middle">1</text>
+        <text x="182" y="80" text-anchor="middle">2</text>
+        <text x="182" y="164" text-anchor="middle">3</text>
+        <text x="120" y="204" text-anchor="middle">4</text>
+        <text x="58" y="164" text-anchor="middle">5</text>
+      </g>
+      <ellipse cx="120" cy="150" rx="46" ry="30" fill="#FF9EC2"/>
+      <ellipse cx="120" cy="118" rx="32" ry="24" fill="#FF9EC2"/>
+      <ellipse cx="120" cy="94" rx="18" ry="14" fill="#FF9EC2"/>
+      <circle cx="120" cy="82" r="8" fill="#FFCF5C"/>
+      <text x="120" y="128" text-anchor="middle" font-size="26" font-weight="900" fill="#FFFFFF">★</text>
+    </svg>
+    <p class="sub" style="margin-top:-6px;">⭐ NUMBER SEQUENCING STAR ⭐</p>
+    <div class="start-buttons">
+      <button class="big-btn primary" id="play-again-btn">🔄 PLAY AGAIN</button>
+      <button class="big-btn blue" id="home-btn">🏠 HOME</button>
+    </div>
+  </div>
+
+  <!-- feedback banner -->
+  <div class="feedback" id="feedback"></div>
+
+  <!-- confetti -->
+  <div id="confetti-layer"></div>
+
+  <!-- =========== teacher panel =========== -->
+  <div id="teacher-panel">
+    <div class="panel-card">
+      <h2>🎓 Teacher Settings</h2>
+      <div class="panel-group">
+        <label class="group-label">Game Mode</label>
+        <div class="panel-options" id="opt-mode">
+          <button class="panel-opt active" data-value="full">Full Game</button>
+          <button class="panel-opt" data-value="round1">Round 1 Only</button>
+          <button class="panel-opt" data-value="round2">Round 2 Only</button>
+          <button class="panel-opt" data-value="round3">Round 3 Only</button>
+        </div>
+      </div>
+      <div class="panel-group">
+        <label class="group-label">Voice Instructions</label>
+        <div class="panel-options" id="opt-voice">
+          <button class="panel-opt active" data-value="on">On</button>
+          <button class="panel-opt" data-value="off">Off</button>
+        </div>
+      </div>
+      <div class="panel-group">
+        <label class="group-label">Sound Effects</label>
+        <div class="panel-options" id="opt-sound">
+          <button class="panel-opt active" data-value="on">On</button>
+          <button class="panel-opt" data-value="off">Off</button>
+        </div>
+      </div>
+      <div class="panel-group">
+        <label class="group-label">Question Count</label>
+        <div class="panel-options" id="opt-qcount">
+          <button class="panel-opt" data-value="short">Short</button>
+          <button class="panel-opt active" data-value="normal">Normal</button>
+        </div>
+      </div>
+      <div class="panel-actions">
+        <button class="big-btn" id="teacher-close-btn" style="font-size:16px;padding:10px 22px;">Close</button>
+        <button class="big-btn mint" id="teacher-apply-btn" style="font-size:16px;padding:10px 22px;">Apply &amp; Restart</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================================================
+   1. GAME SETTINGS
+   ============================================================ */
+const settings = {
+  mode: "full",        // full | round1 | round2 | round3
+  voiceOn: true,
+  soundOn: true,
+  qcount: "normal"      // short | normal
+};
+
+const state = {
+  currentScreen: "start-screen",
+  r1: null,
+  r2: null,
+  r3: null
+};
+
+const NUM_COLORS = {1:"n1",2:"n2",3:"n3",4:"n4",5:"n5"};
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+function randChoice(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+/* ============================================================
+   3. AUDIO  (Web Audio API synth + optional SpeechSynthesis)
+   ============================================================ */
+let audioCtx = null;
+function ensureAudio(){
+  if(!audioCtx){
+    try{
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }catch(e){ audioCtx = null; }
+  }
+  if(audioCtx && audioCtx.state === "suspended"){
+    audioCtx.resume();
+  }
+}
+function tone(freq, dur, type, delay, gainAmt){
+  if(!settings.soundOn || !audioCtx) return;
+  try{
+    const t0 = audioCtx.currentTime + (delay||0);
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type || "sine";
+    osc.frequency.setValueAtTime(freq, t0);
+    gain.gain.setValueAtTime(0, t0);
+    gain.gain.linearRampToValueAtTime(gainAmt || 0.18, t0 + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(t0); osc.stop(t0 + dur + 0.02);
+  }catch(e){}
+}
+const Sound = {
+  click(){ tone(520, 0.08, "sine", 0, 0.12); },
+  place(){ tone(660, 0.1, "triangle", 0, 0.16); tone(880,0.12,"triangle",0.06,0.12); },
+  correct(){ tone(660,0.12,"sine",0,0.18); tone(880,0.14,"sine",0.1,0.18); tone(1100,0.18,"sine",0.2,0.16); },
+  retry(){ tone(300,0.18,"sine",0,0.14); tone(240,0.2,"sine",0.12,0.12); },
+  roundComplete(){ [523,659,784,1046].forEach((f,i)=>tone(f,0.22,"triangle",i*0.12,0.16)); },
+  victory(){ [523,659,784,1046,1318].forEach((f,i)=>tone(f,0.3,"triangle",i*0.14,0.18)); }
+};
+
+function speak(text){
+  if(!settings.voiceOn || !text) return;
+  if(!("speechSynthesis" in window)) return;
+  try{
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.9; u.pitch = 1.15;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+/* ============================================================
+   sparkles (decorative background)
+   ============================================================ */
+function buildSparkles(){
+  const layer = document.getElementById("sparkles");
+  layer.innerHTML = "";
+  for(let i=0;i<14;i++){
+    const s = document.createElement("div");
+    s.className = "sparkle";
+    s.style.left = (Math.random()*100)+"%";
+    s.style.top = (Math.random()*80+5)+"%";
+    s.style.animationDelay = (Math.random()*2.6)+"s";
+    layer.appendChild(s);
+  }
+}
+
+/* ============================================================
+   screen navigation
+   ============================================================ */
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  state.currentScreen = id;
+}
+
+function goToNextAfterRound(finishedRound){
+  if(settings.mode !== "full"){
+    showReward();
+    return;
+  }
+  if(finishedRound === 1){ startRound2(); }
+  else if(finishedRound === 2){ startRound3(); }
+  else if(finishedRound === 3){ showReward(); }
+}
+
+/* ============================================================
+   feedback banner helper
+   ============================================================ */
+let feedbackTimer = null;
+function showFeedback(text, kind){
+  const el = document.getElementById("feedback");
+  el.textContent = text;
+  el.className = "feedback show" + (kind ? " "+kind : "");
+  clearTimeout(feedbackTimer);
+  feedbackTimer = setTimeout(()=>{ el.classList.remove("show"); }, 1300);
+}
+
+/* ============================================================
+   cupcake element factory
+   ============================================================ */
+function makeCupcakeEl(number){
+  const el = document.createElement("div");
+  el.className = "cupcake " + NUM_COLORS[number];
+  el.dataset.number = number;
+  el.innerHTML =
+    '<div class="cherry"></div>' +
+    '<div class="frost"></div>' +
+    '<div class="num">'+number+'</div>' +
+    '<div class="wrap"></div>' +
+    '<div class="pop-sparkle"></div>';
+  return el;
+}
+function popSparkle(container){
+  const holder = container.querySelector(".pop-sparkle");
+  if(!holder) return;
+  holder.innerHTML = "";
+  for(let i=0;i<8;i++){
+    const s = document.createElement("span");
+    const ang = (i/8)*Math.PI*2;
+    const dist = 30 + Math.random()*14;
+    s.style.left = "50%"; s.style.top = "50%";
+    s.style.transition = "all .55s ease-out";
+    holder.appendChild(s);
+    requestAnimationFrame(()=>{
+      s.style.transform = `translate(${Math.cos(ang)*dist}px, ${Math.sin(ang)*dist}px)`;
+      s.style.opacity = "1";
+      setTimeout(()=>{ s.style.opacity="0"; }, 300);
+    });
+  }
+}
+
+/* ============================================================
+   confetti
+   ============================================================ */
+function burstConfetti(count){
+  const layer = document.getElementById("confetti-layer");
+  const colors = ["#FF9EC2","#FFCF5C","#79DDAF","#7EC3EA","#C6A6F0"];
+  for(let i=0;i<(count||60);i++){
+    const p = document.createElement("div");
+    p.className = "confetti-piece";
+    p.style.left = (Math.random()*100)+"%";
+    p.style.background = randChoice(colors);
+    p.style.animationDuration = (1.6 + Math.random()*1.4)+"s";
+    p.style.animationDelay = (Math.random()*0.5)+"s";
+    p.style.borderRadius = Math.random() > 0.5 ? "50%" : "3px";
+    layer.appendChild(p);
+    setTimeout(()=>p.remove(), 3400);
+  }
+}
+
+/* ============================================================
+   5. ROUND 1 — Build the Cupcake Number Line
+   ============================================================ */
+function startRound1(){
+  showScreen("round1-screen");
+  document.getElementById("r1-complete").classList.remove("show");
+  speak("Put the numbers in order from one to five.");
+
+  const order = shuffle([1,2,3,4,5]);
+  state.r1 = {
+    slots: [null,null,null,null,null], // number placed at each position, index0 -> needs 1
+    selected: null,
+    filledCount: 0
+  };
+
+  // build slots
+  const slotsRow = document.getElementById("r1-slots");
+  slotsRow.innerHTML = "";
+  for(let i=0;i<5;i++){
+    const slot = document.createElement("div");
+    slot.className = "slot";
+    slot.dataset.position = i;
+    slot.innerHTML = '<div class="slot-stand"><div class="stand-dot"></div></div>';
+    slotsRow.appendChild(slot);
+  }
+
+  // build tray cupcakes
+  const tray = document.getElementById("r1-tray");
+  tray.innerHTML = "";
+  order.forEach(num=>{
+    const cup = makeCupcakeEl(num);
+    tray.appendChild(cup);
+    attachR1CupcakeHandlers(cup);
+  });
+
+  document.querySelectorAll("#round1-screen .slot").forEach(slot=>{
+    slot.addEventListener("pointerup", ()=>handleR1SlotActivate(slot));
+  });
+}
+
+function attachR1CupcakeHandlers(cup){
+  let startX=0, startY=0, moved=false, dragging=false;
+  let originParent=null, originNext=null, offsetX=0, offsetY=0;
+
+  cup.addEventListener("pointerdown", (e)=>{
+    if(cup.classList.contains("locked")) return;
+    ensureAudio();
+    startX = e.clientX; startY = e.clientY; moved=false; dragging=false;
+    const rect = cup.getBoundingClientRect();
+    offsetX = e.clientX - rect.left;
+    offsetY = e.clientY - rect.top;
+    originParent = cup.parentNode; originNext = cup.nextSibling;
+    cup.setPointerCapture(e.pointerId);
+  });
+
+  cup.addEventListener("pointermove", (e)=>{
+    if(!originParent) return;
+    const dx = e.clientX - startX, dy = e.clientY - startY;
+    if(!dragging && Math.hypot(dx,dy) > 8){
+      dragging = true; moved = true;
+      const rect = cup.getBoundingClientRect();
+      cup.style.width = rect.width+"px";
+      cup.style.height = rect.height+"px";
+      document.body.appendChild(cup);
+      cup.classList.add("dragging");
+      clearSlotHover();
+    }
+    if(dragging){
+      cup.style.left = (e.clientX - offsetX) + "px";
+      cup.style.top = (e.clientY - offsetY) + "px";
+      const under = elementUnder(e.clientX, e.clientY, ".slot");
+      clearSlotHover();
+      if(under && !under.classList.contains("filled")) under.classList.add("drop-hover");
+    }
+  });
+
+  cup.addEventListener("pointerup", (e)=>{
+    if(!originParent) return;
+    clearSlotHover();
+    if(dragging){
+      cup.classList.remove("dragging");
+      cup.style.position=""; cup.style.left=""; cup.style.top=""; cup.style.width=""; cup.style.height="";
+      const under = elementUnder(e.clientX, e.clientY, ".slot");
+      restoreToOrigin(cup, originParent, originNext);
+      if(under){ tryPlaceR1(cup, under); }
+    } else if(!moved){
+      selectR1Cupcake(cup);
+    }
+    originParent=null; originNext=null; dragging=false;
+  });
+
+  cup.addEventListener("pointercancel", ()=>{
+    if(dragging){
+      cup.classList.remove("dragging");
+      cup.style.position=""; cup.style.left=""; cup.style.top=""; cup.style.width=""; cup.style.height="";
+      restoreToOrigin(cup, originParent, originNext);
+    }
+    originParent=null; originNext=null; dragging=false;
+  });
+}
+
+function restoreToOrigin(el, parent, nextSibling){
+  if(!parent) return;
+  if(nextSibling && nextSibling.parentNode === parent){
+    parent.insertBefore(el, nextSibling);
+  } else {
+    parent.appendChild(el);
+  }
+}
+
+function elementUnder(x,y, selector){
+  const el = document.elementFromPoint(x,y);
+  if(!el) return null;
+  return el.closest(selector);
+}
+
+function clearSlotHover(){
+  document.querySelectorAll(".slot.drop-hover").forEach(s=>s.classList.remove("drop-hover"));
+}
+
+function selectR1Cupcake(cup){
+  Sound.click();
+  const prev = document.querySelector("#round1-screen .cupcake.selected");
+  if(prev && prev !== cup) prev.classList.remove("selected");
+  if(cup.classList.contains("selected")){
+    cup.classList.remove("selected");
+    state.r1.selected = null;
+  } else {
+    cup.classList.add("selected");
+    state.r1.selected = cup;
+  }
+}
+
+function handleR1SlotActivate(slot){
+  if(!state.r1 || !state.r1.selected) return;
+  if(slot.classList.contains("filled")) return;
+  const cup = state.r1.selected;
+  cup.classList.remove("selected");
+  state.r1.selected = null;
+  tryPlaceR1(cup, slot);
+}
+
+function tryPlaceR1(cup, slot){
+  if(slot.classList.contains("filled")) return;
+  const number = parseInt(cup.dataset.number, 10);
+  const position = parseInt(slot.dataset.position, 10);
+  const correct = (position === number - 1);
+
+  if(correct){
+    slot.classList.add("filled");
+    slot.appendChild(cup);
+    cup.classList.add("locked");
+    cup.style.width="100%"; cup.style.height="100%";
+    Sound.place();
+    popSparkle(slot);
+    state.r1.filledCount++;
+    if(state.r1.filledCount >= 5){
+      setTimeout(()=>{
+        Sound.roundComplete();
+        burstConfetti(70);
+        speak("Great job! The cupcakes are in order!");
+        document.getElementById("r1-complete").classList.add("show");
+      }, 400);
+    }
+  } else {
+    cup.classList.add("wiggle");
+    Sound.retry();
+    showFeedback("Try again!", "retry");
+    setTimeout(()=>cup.classList.remove("wiggle"), 460);
+  }
+}
+
+document.getElementById("r1-next-btn").addEventListener("click", ()=>{
+  Sound.click();
+  goToNextAfterRound(1);
+});
+
+/* ============================================================
+   6. ROUND 2 — Find the Missing Cupcake
+   ============================================================ */
+function buildRound2Questions(count){
+  const positions = shuffle([0,1,2,3,4]);
+  const chosen = positions.slice(0, count);
+  let lastMissingIndex = -1;
+  const list = chosen.map((idx)=>{
+    return { missingIndex: idx, missingValue: idx+1 };
+  });
+  // avoid same missing index appearing twice in a row (shouldn't happen since unique, but keep safe)
+  return shuffle(list);
+}
+
+function buildChoicesFor(correct){
+  const pool = [1,2,3,4,5].filter(n=>n!==correct);
+  const distractors = shuffle(pool).slice(0,2);
+  return shuffle([correct, ...distractors]);
+}
+
+function startRound2(){
+  showScreen("round2-screen");
+  document.getElementById("r2-complete").classList.remove("show");
+  const count = settings.qcount === "short" ? 3 : 5;
+  state.r2 = {
+    questions: buildRound2Questions(count),
+    index: 0,
+    total: count
+  };
+  buildR2ProgressDots();
+  renderR2Question();
+}
+
+function buildR2ProgressDots(){
+  const row = document.getElementById("r2-progress");
+  row.innerHTML = "";
+  for(let i=0;i<state.r2.total;i++){
+    const d = document.createElement("div");
+    d.className = "progress-dot";
+    d.textContent = "🧁";
+    row.appendChild(d);
+  }
+}
+function updateR2Progress(){
+  const dots = document.querySelectorAll("#r2-progress .progress-dot");
+  dots.forEach((d,i)=>{
+    d.classList.toggle("done", i < state.r2.index);
+  });
+}
+
+function renderR2Question(){
+  const q = state.r2.questions[state.r2.index];
+  const line = document.getElementById("r2-line");
+  line.innerHTML = "";
+  for(let i=0;i<5;i++){
+    const cell = document.createElement("div");
+    if(i === q.missingIndex){
+      cell.className = "mini-slot blank missing-target";
+      cell.textContent = "?";
+    } else {
+      cell.className = "mini-slot";
+      cell.textContent = (i+1);
+    }
+    line.appendChild(cell);
+  }
+  speak("Which number is missing?");
+
+  const choicesRow = document.getElementById("r2-choices");
+  choicesRow.innerHTML = "";
+  const choices = buildChoicesFor(q.missingValue);
+  choices.forEach(num=>{
+    const cup = makeCupcakeEl(num);
+    cup.style.cursor = "pointer";
+    choicesRow.appendChild(cup);
+    cup.addEventListener("pointerup", ()=>{
+      ensureAudio();
+      Sound.click();
+      handleR2Answer(cup, num, q.missingValue, q.missingIndex);
+    });
+  });
+  updateR2Progress();
+}
+
+function handleR2Answer(cupEl, chosen, correctValue, missingIndex){
+  if(chosen === correctValue){
+    const cell = document.querySelectorAll("#r2-line .mini-slot")[missingIndex];
+    cell.classList.remove("blank","missing-target");
+    cell.textContent = correctValue;
+    Sound.correct();
+    popSparkle(cell.parentNode === document.getElementById("r2-line") ? document.getElementById("r2-choices") : cupEl);
+    showFeedback("Yes! " + correctValue + "!", "good");
+    speak("Yes! " + correctValue + "!");
+    document.querySelectorAll("#r2-choices .cupcake").forEach(c=>c.style.pointerEvents="none");
+    setTimeout(()=>{
+      state.r2.index++;
+      if(state.r2.index >= state.r2.total){
+        Sound.roundComplete();
+        burstConfetti(60);
+        speak("Wonderful! You found the missing numbers!");
+        document.getElementById("r2-complete").classList.add("show");
+      } else {
+        renderR2Question();
+      }
+    }, 700);
+  } else {
+    cupEl.classList.add("wiggle");
+    Sound.retry();
+    showFeedback("Try again!", "retry");
+    setTimeout(()=>cupEl.classList.remove("wiggle"), 460);
+  }
+}
+
+document.getElementById("r2-next-btn").addEventListener("click", ()=>{
+  Sound.click();
+  goToNextAfterRound(2);
+});
+
+/* ============================================================
+   7. ROUND 3 — Number Detective (before / after / between)
+   ============================================================ */
+function buildRound3Questions(count){
+  const beforeTargets = [2,3,4,5];
+  const afterTargets = [1,2,3,4];
+  const betweenPairs = [[1,3],[2,4],[3,5]];
+
+  const pool = [];
+  beforeTargets.forEach(t=>pool.push({type:"before", target:t, answer:t-1}));
+  afterTargets.forEach(t=>pool.push({type:"after", target:t, answer:t+1}));
+  betweenPairs.forEach(p=>pool.push({type:"between", low:p[0], high:p[1], answer:p[0]+1}));
+
+  const shuffled = shuffle(pool);
+  const picked = shuffled.slice(0, Math.min(count, shuffled.length));
+
+  // ensure a reasonably balanced mixture when count === 6 (use all types at least once)
+  if(count >= 6){
+    const types = ["before","after","between"];
+    const present = new Set(picked.map(q=>q.type));
+    types.forEach(t=>{
+      if(!present.has(t)){
+        const candidate = shuffled.find(q=>q.type===t && !picked.includes(q));
+        if(candidate){
+          picked[Math.floor(Math.random()*picked.length)] = candidate;
+        }
+      }
+    });
+  }
+  return shuffle(picked);
+}
+
+function questionText(q){
+  if(q.type === "before") return "What number comes BEFORE " + q.target + "?";
+  if(q.type === "after") return "What number comes AFTER " + q.target + "?";
+  return "What number comes BETWEEN " + q.low + " and " + q.high + "?";
+}
+function questionSpeech(q){
+  if(q.type === "before") return "What number comes before " + q.target + "?";
+  if(q.type === "after") return "What number comes after " + q.target + "?";
+  return "What number comes between " + q.low + " and " + q.high + "?";
+}
+function successSpeech(q){
+  if(q.type === "before") return "Yes! " + q.answer + " comes before " + q.target + "!";
+  if(q.type === "after") return "Yes! " + q.answer + " comes after " + q.target + "!";
+  return "Yes! " + q.answer + " comes between " + q.low + " and " + q.high + "!";
+}
+
+function startRound3(){
+  showScreen("round3-screen");
+  document.getElementById("r3-complete").classList.remove("show");
+  const count = settings.qcount === "short" ? 4 : 6;
+  state.r3 = {
+    questions: buildRound3Questions(count),
+    index: 0,
+    total: count
+  };
+  buildR3ProgressDots();
+  renderR3Question();
+}
+
+function buildR3ProgressDots(){
+  const row = document.getElementById("r3-progress");
+  row.innerHTML = "";
+  for(let i=0;i<state.r3.total;i++){
+    const d = document.createElement("div");
+    d.className = "progress-dot";
+    d.textContent = "🔍";
+    row.appendChild(d);
+  }
+}
+function updateR3Progress(){
+  const dots = document.querySelectorAll("#r3-progress .progress-dot");
+  dots.forEach((d,i)=>{ d.classList.toggle("done", i < state.r3.index); });
+}
+
+function renderR3Question(){
+  const q = state.r3.questions[state.r3.index];
+  document.getElementById("r3-question-text").textContent = questionText(q);
+  document.getElementById("r3-speak").dataset.speak = questionSpeech(q);
+  speak(questionSpeech(q));
+
+  const line = document.getElementById("r3-line");
+  line.innerHTML = "";
+  for(let i=1;i<=5;i++){
+    const cell = document.createElement("div");
+    cell.className = "mini-slot";
+    cell.textContent = i;
+    const isHighlighted =
+      (q.type === "before" && i === q.target) ||
+      (q.type === "after" && i === q.target) ||
+      (q.type === "between" && (i === q.low || i === q.high));
+    if(isHighlighted) cell.classList.add("highlight");
+    line.appendChild(cell);
+  }
+
+  const choicesRow = document.getElementById("r3-choices");
+  choicesRow.innerHTML = "";
+  const choices = buildChoicesFor(q.answer);
+  choices.forEach(num=>{
+    const cup = makeCupcakeEl(num);
+    cup.style.cursor = "pointer";
+    choicesRow.appendChild(cup);
+    cup.addEventListener("pointerup", ()=>{
+      ensureAudio();
+      Sound.click();
+      handleR3Answer(cup, num, q);
+    });
+  });
+  updateR3Progress();
+}
+
+function handleR3Answer(cupEl, chosen, q){
+  if(chosen === q.answer){
+    Sound.correct();
+    popSparkle(cupEl);
+    cupEl.style.transform = "translateY(-14px)";
+    setTimeout(()=>{ cupEl.style.transform=""; }, 260);
+    showFeedback(successSpeech(q), "good");
+    speak(successSpeech(q));
+    document.querySelectorAll("#r3-choices .cupcake").forEach(c=>c.style.pointerEvents="none");
+    setTimeout(()=>{
+      state.r3.index++;
+      if(state.r3.index >= state.r3.total){
+        Sound.roundComplete();
+        burstConfetti(60);
+        speak("Case closed! Great detective work!");
+        document.getElementById("r3-complete").classList.add("show");
+      } else {
+        renderR3Question();
+      }
+    }, 900);
+  } else {
+    cupEl.classList.add("wiggle");
+    Sound.retry();
+    showFeedback("Try again!", "retry");
+    setTimeout(()=>cupEl.classList.remove("wiggle"), 460);
+  }
+}
+
+document.getElementById("r3-next-btn").addEventListener("click", ()=>{
+  Sound.click();
+  goToNextAfterRound(3);
+});
+
+/* ============================================================
+   8. REWARD SCREEN
+   ============================================================ */
+function showReward(){
+  showScreen("reward-screen");
+  Sound.victory();
+  burstConfetti(110);
+  speak("Amazing! You completed the Cupcake Number Bakery! You earned the Number Sequencing Star!");
+}
+
+/* ============================================================
+   9. RESET / PLAY AGAIN / HOME
+   ============================================================ */
+function startGameFlow(){
+  if(settings.mode === "full"){ startRound1(); }
+  else if(settings.mode === "round1"){ startRound1(); }
+  else if(settings.mode === "round2"){ startRound2(); }
+  else if(settings.mode === "round3"){ startRound3(); }
+}
+
+document.getElementById("start-btn").addEventListener("click", ()=>{
+  ensureAudio();
+  Sound.click();
+  startGameFlow();
+});
+document.getElementById("play-again-btn").addEventListener("click", ()=>{
+  Sound.click();
+  startGameFlow();
+});
+document.getElementById("home-btn").addEventListener("click", ()=>{
+  Sound.click();
+  showScreen("start-screen");
+});
+
+/* ============================================================
+   sound toggle / fullscreen / speak buttons
+   ============================================================ */
+document.getElementById("sound-btn").addEventListener("click", (e)=>{
+  ensureAudio();
+  settings.soundOn = !settings.soundOn;
+  e.currentTarget.textContent = settings.soundOn ? "🔊" : "🔇";
+  if(settings.soundOn) Sound.click();
+});
+
+document.getElementById("fullscreen-btn").addEventListener("click", ()=>{
+  ensureAudio();
+  Sound.click();
+  const el = document.documentElement;
+  if(!document.fullscreenElement){
+    (el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen || function(){}).call(el);
+  } else {
+    (document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen || function(){}).call(document);
+  }
+});
+
+document.addEventListener("click", (e)=>{
+  const btn = e.target.closest(".speak-btn");
+  if(btn){
+    ensureAudio();
+    const text = btn.dataset.speak || "";
+    speak(text);
+  }
+});
+
+/* ============================================================
+   teacher panel
+   ============================================================ */
+const teacherBtn = document.getElementById("teacher-btn");
+const teacherPanel = document.getElementById("teacher-panel");
+teacherBtn.addEventListener("click", ()=>{
+  ensureAudio();
+  Sound.click();
+  teacherPanel.classList.add("show");
+});
+document.getElementById("teacher-close-btn").addEventListener("click", ()=>{
+  Sound.click();
+  teacherPanel.classList.remove("show");
+});
+
+function wireOptionGroup(containerId, onSelect){
+  const container = document.getElementById(containerId);
+  container.querySelectorAll(".panel-opt").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      container.querySelectorAll(".panel-opt").forEach(b=>b.classList.remove("active"));
+      btn.classList.add("active");
+      onSelect(btn.dataset.value);
+    });
+  });
+}
+wireOptionGroup("opt-mode", (v)=>{ settings.mode = v; });
+wireOptionGroup("opt-voice", (v)=>{ settings.voiceOn = (v === "on"); });
+wireOptionGroup("opt-sound", (v)=>{
+  settings.soundOn = (v === "on");
+  document.getElementById("sound-btn").textContent = settings.soundOn ? "🔊" : "🔇";
+});
+wireOptionGroup("opt-qcount", (v)=>{ settings.qcount = v; });
+
+document.getElementById("teacher-apply-btn").addEventListener("click", ()=>{
+  ensureAudio();
+  Sound.click();
+  teacherPanel.classList.remove("show");
+  showScreen("start-screen");
+});
+
+/* ============================================================
+   init
+   ============================================================ */
+buildSparkles();
+window.addEventListener("resize", buildSparkles);
+
+})();
+</script>
+</body>
+</html>
